@@ -15,10 +15,24 @@ jobs:
         with:
           ref: ${{ github.event.inputs.target_ref }}
           fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: OnePlusOSS/android_kernel_modules_and_devicetree_oneplus_sm8550
+          ref: oneplus/sm8550_b_16.0.0_ace_2_pro
+          path: modules
+          fetch-depth: 1
       - name: Install build deps
         run: |
           sudo apt-get update
           sudo apt-get install -y clang lld llvm bc bison flex libssl-dev libelf-dev libtfm-dev zstd cpio device-tree-compiler python3 python2 binutils binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi wget
+      - name: Overlay OnePlus vendor/oplus sources
+        run: |
+          set -e
+          rm -rf vendor/oplus
+          cp -a modules/vendor/oplus vendor/oplus
+          rm -rf kernel/oplus_cpu
+          ln -s ../../../vendor/oplus/kernel/cpu kernel/oplus_cpu
+          ls vendor/oplus/kernel/synchronize/Kconfig
       - name: Download GCC and Clang in parallel
         run: |
           set -e
@@ -36,7 +50,7 @@ jobs:
         run: |
           set -e
           export PATH=$GITHUB_WORKSPACE/toolchains/clang-aosp/bin:$GITHUB_WORKSPACE/toolchains/gcc64/bin:$GITHUB_WORKSPACE/toolchains/gcc32/bin:$PATH
-          make -s -j$(nproc) O=out ARCH=arm64 gki_defconfig
+          make -s -j$(nproc) O=out ARCH=arm64 defconfig
           make -j$(nproc) O=out ARCH=arm64 CC="clang" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- LD=ld.lld Image
       - uses: actions/upload-artifact@v4
         with:
