@@ -43,6 +43,8 @@ jobs:
           set -e
           rm -rf vendor/oplus
           cp -a modules/vendor/oplus vendor/oplus
+          rm -rf kernel/oplus_cpu
+          cp -a vendor/oplus/kernel/cpu kernel/oplus_cpu
           # Replace every OPlus symlink with the real vendor/oplus subtree
           find . -type l -lname '*vendor/oplus/*' -print0 | while IFS= read -r -d '' l; do
             t=$(readlink "$l")
