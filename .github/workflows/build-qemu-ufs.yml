@@ -1,0 +1,35 @@
+name: build-qemu-ufs-module
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm bc bison flex libssl-dev libelf-dev zstd cpio device-tree-compiler python3
+      - name: Configure GKI 5.15 with UFS PCI as module
+        run: |
+          make ARCH=arm64 LLVM=1 gki_defconfig
+          scripts/config --file .config --module CONFIG_SCSI_UFSHCD
+          scripts/config --file .config --module CONFIG_SCSI_UFSHCD_PCI
+          scripts/config --file .config --disable CONFIG_LTO_CLANG
+          scripts/config --file .config --disable CONFIG_CFI_CLANG
+          make ARCH=arm64 LLVM=1 olddefconfig
+          grep -E 'CONFIG_SCSI_UFSHCD|CONFIG_MODULES|CONFIG_MODVERSIONS' .config | head -20
+      - name: Build Image and ufshcd-pci.ko
+        run: |
+          make ARCH=arm64 LLVM=1 -j$(nproc) Image
+          make ARCH=arm64 LLVM=1 M=drivers/scsi/ufs modules
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-ufs-5.15
+          path: |
+            arch/arm64/boot/Image
+            drivers/scsi/ufs/ufshcd-pci.ko
+            drivers/scsi/ufs/ufshcd.ko
+            .config
