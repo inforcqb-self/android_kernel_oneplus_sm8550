@@ -21,10 +21,23 @@ jobs:
           ref: oneplus/sm8550_b_16.0.0_ace_2_pro
           path: modules
           fetch-depth: 1
+      - uses: actions/checkout@v4
+        with:
+          repository: OnePlusOSS/android_kernel_common_oneplus_sm8550
+          ref: oneplus/sm8550_b_16.0.0_ace_2_pro
+          path: common
+          fetch-depth: 1
       - name: Install build deps
         run: |
           sudo apt-get update
           sudo apt-get install -y clang lld llvm bc bison flex libssl-dev libelf-dev libtfm-dev zstd cpio device-tree-compiler python3 python2 binutils binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi wget
+      - name: Overlay common kernel under device tree
+        run: |
+          set -e
+          cp -a common/. ./
+          git checkout -- .
+          rm -rf kernel/oplus_cpu
+          ln -s ../../../vendor/oplus/kernel/cpu kernel/oplus_cpu
       - name: Overlay OnePlus vendor/oplus sources
         run: |
           set -e
