@@ -43,10 +43,20 @@ jobs:
           set -e
           rm -rf vendor/oplus
           cp -a modules/vendor/oplus vendor/oplus
-          rm -rf kernel/oplus_cpu kernel/locking/oplus_locking
-          cp -a vendor/oplus/kernel/cpu kernel/oplus_cpu
-          cp -a vendor/oplus/kernel/synchronize kernel/locking/oplus_locking
-          ls kernel/oplus_cpu/sched/Kconfig kernel/oplus_cpu/thermal/Kconfig kernel/locking/oplus_locking/Kconfig
+          # Replace every OPlus symlink with the real vendor/oplus subtree
+          find . -type l -lname '*vendor/oplus/*' -print0 | while IFS= read -r -d '' l; do
+            t=$(readlink "$l")
+            rel=${t#*vendor/oplus/}
+            src="$PWD/vendor/oplus/$rel"
+            if [ -e "$src" ]; then
+              rm -f "$l"
+              cp -a "$src" "$l"
+              echo "materialized $l <- $rel"
+            else
+              echo "MISSING source for $l -> $t ($src)"
+            fi
+          done
+          ls kernel/oplus_cpu/sched/Kconfig kernel/oplus_cpu/thermal/Kconfig kernel/locking/oplus_locking/Kconfig drivers/soc/oplus/storage/Kconfig
       - name: Download GCC and Clang in parallel
         run: |
           set -e
