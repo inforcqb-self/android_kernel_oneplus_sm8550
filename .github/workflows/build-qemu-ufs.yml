@@ -1,0 +1,44 @@
+name: build-qemu-ufs
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref:
+        description: branch to build
+        default: qemu-ufs-5.15
+        required: true
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.target_ref }}
+          fetch-depth: 1
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm bc bison flex libssl-dev libelf-dev libtfm-dev zstd cpio device-tree-compiler python3 python2 binutils binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi wget
+      - name: Download GCC and Clang in parallel
+        run: |
+          set -e
+          mkdir -p $GITHUB_WORKSPACE/toolchains
+          cd $GITHUB_WORKSPACE/toolchains
+          ( mkdir -p gcc64 && wget -q -O gcc-aarch64.tar.gz https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz && tar -C gcc64/ -zxf gcc-aarch64.tar.gz && rm gcc-aarch64.tar.gz ) &
+          p1=$!
+          ( mkdir -p gcc32 && wget -q -O gcc-arm.tar.gz https://android.googlesource.com/platform/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/+archive/refs/tags/android-12.1.0_r27.tar.gz && tar -C gcc32/ -zxf gcc-arm.tar.gz && rm gcc-arm.tar.gz ) &
+          p2=$!
+          ( mkdir -p clang-aosp && wget -q -O clang.tar.gz https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/master-kernel-build-2022/clang-r450784e.tar.gz && tar -xzf clang.tar.gz -C clang-aosp && rm clang.tar.gz ) &
+          p3=$!
+          wait $p1; wait $p2; wait $p3
+          clang-aosp/bin/clang --version | head -1
+      - name: Build kernel
+        run: |
+          set -e
+          export PATH=$GITHUB_WORKSPACE/toolchains/clang-aosp/bin:$GITHUB_WORKSPACE/toolchains/gcc64/bin:$GITHUB_WORKSPACE/toolchains/gcc32/bin:$PATH
+          make -s -j$(nproc) O=out ARCH=arm64 defconfig
+          make -j$(nproc) O=out ARCH=arm64 CC="clang" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- LD=ld.lld Image
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qemu-ufs-kernel-image
+          path: out/arch/arm64/boot/Image
