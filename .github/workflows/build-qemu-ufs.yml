@@ -38,15 +38,15 @@ jobs:
           cp -a common/. ./
           git checkout -- .
           rm -rf kernel/oplus_cpu
-          ln -s ../../../vendor/oplus/kernel/cpu kernel/oplus_cpu
       - name: Overlay OnePlus vendor/oplus sources
         run: |
           set -e
           rm -rf vendor/oplus
           cp -a modules/vendor/oplus vendor/oplus
-          rm -rf kernel/oplus_cpu
-          ln -s ../../../vendor/oplus/kernel/cpu kernel/oplus_cpu
-          ls vendor/oplus/kernel/synchronize/Kconfig
+          rm -rf kernel/oplus_cpu kernel/locking/oplus_locking
+          cp -a vendor/oplus/kernel/cpu kernel/oplus_cpu
+          cp -a vendor/oplus/kernel/synchronize kernel/locking/oplus_locking
+          ls kernel/oplus_cpu/sched/Kconfig kernel/oplus_cpu/thermal/Kconfig kernel/locking/oplus_locking/Kconfig
       - name: Download GCC and Clang in parallel
         run: |
           set -e
