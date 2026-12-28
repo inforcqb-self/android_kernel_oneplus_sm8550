@@ -36,7 +36,7 @@ jobs:
         run: |
           set -e
           export PATH=$GITHUB_WORKSPACE/toolchains/clang-aosp/bin:$GITHUB_WORKSPACE/toolchains/gcc64/bin:$GITHUB_WORKSPACE/toolchains/gcc32/bin:$PATH
-          make -s -j$(nproc) O=out ARCH=arm64 defconfig
+          make -s -j$(nproc) O=out ARCH=arm64 gki_defconfig
           make -j$(nproc) O=out ARCH=arm64 CC="clang" CLANG_TRIPLE=aarch64-linux-gnu- CROSS_COMPILE=aarch64-linux-android- CROSS_COMPILE_ARM32=arm-linux-androideabi- LD=ld.lld Image
       - uses: actions/upload-artifact@v4
         with:
